@@ -105,6 +105,7 @@ def build_agent(max_steps: int = 6) -> CodeAgent:
         model_id=LLM_MODEL,
         api_base=OLLAMA_BASE,
         api_key="ollama",  # Ollama ignores the key
+        client_kwargs={"timeout": 180},  # don't hang forever on a stuck request
     )
     return CodeAgent(
         tools=[analyze_headers, analyze_urls, search_knowledge_base, classify_with_model],
