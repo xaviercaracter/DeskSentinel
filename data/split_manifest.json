@@ -1,0 +1,37 @@
+{
+  "dataset": "zefang-liu/phishing-email-dataset",
+  "revision": "34085a032c123ca237f314a01a67909cdea35e34",
+  "license": "lgpl-3.0",
+  "raw_rows": 18650,
+  "clean_rows": 17513,
+  "seed": 42,
+  "fractions": {
+    "train": 0.8,
+    "val": 0.1,
+    "test": 0.1
+  },
+  "labels": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "splits": {
+    "train": {
+      "rows": 14009,
+      "phishing": 5228,
+      "legitimate": 8781,
+      "sha256": "559f377fba60c26362d54bd3f1ab657920ae6f46962aaeacbc8d01be86348385"
+    },
+    "val": {
+      "rows": 1752,
+      "phishing": 654,
+      "legitimate": 1098,
+      "sha256": "e8ae98ff229b44cc2d80ea340ce9753b40a0ded7a777aa6a078e3d5e95192ea5"
+    },
+    "test": {
+      "rows": 1752,
+      "phishing": 654,
+      "legitimate": 1098,
+      "sha256": "d3c78ea0df018ac71eb673d3bbf88b61ad71752d6ce4ff11eea98558551041e3"
+    }
+  }
+}

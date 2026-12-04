@@ -9,3 +9,7 @@ classifier-out/
 *.onnx
 .DS_Store
 .idea/
+
+# eval branch
+models/
+data/splits/
