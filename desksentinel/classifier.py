@@ -1,54 +1,57 @@
-"""Fine-tune a small phishing classifier on a public Hub dataset.
+"""Fine-tune DistilBERT as a phishing classifier.
 
-Steps:
-  1. Pick a phishing/spam email dataset on the Hub (search "phishing";
-     choose one with 10k+ rows) and set DATASET_ID below.
-  2. python -m desksentinel.classifier   (runs on CPU or your RTX 4060)
+    python -m desksentinel.data          # build the fixed splits once
+    python -m desksentinel.classifier    # train on train, pick the best epoch on val
 
-Outputs: ./classifier-out/ with the model + eval table printed to stdout.
-Record the F1 in the README — that number is half the resume value.
+Weights go to models/distilbert-phish/ (gitignored). The test split isn't
+touched here. Run eval/evaluate_classifier.py for test numbers.
 """
 from __future__ import annotations
 
-DATASET_ID = "SET_ME"          # e.g. search the Hub for a phishing email dataset
-TEXT_COLUMN = "text"           # adjust to the dataset's column names
-LABEL_COLUMN = "label"         # adjust: 1 = phishing, 0 = legitimate
-OUTPUT_DIR = "classifier-out"
+import json
+import time
+from pathlib import Path
+
+from desksentinel.data import DATASET_ID, ID2LABEL, ROOT, SEED, load_split
+
+BASE_MODEL = "distilbert-base-uncased"
+OUTPUT_DIR = ROOT / "models" / "distilbert-phish"
+CHECKPOINT_DIR = ROOT / "models" / "_checkpoints"
+MAX_LEN = 256
+EPOCHS = 2
+LR = 3e-5
+BATCH_SIZE = 32
 
 
 def main() -> None:
     import numpy as np
-    from datasets import load_dataset
+    import torch
+    from datasets import Dataset
     from sklearn.metrics import precision_recall_fscore_support
     from transformers import (
         AutoModelForSequenceClassification,
         AutoTokenizer,
+        DataCollatorWithPadding,
         Trainer,
         TrainingArguments,
     )
 
-    if DATASET_ID == "SET_ME":
-        raise SystemExit(
-            "Set DATASET_ID in desksentinel/classifier.py to a real Hub dataset "
-            "(search huggingface.co/datasets for 'phishing', 10k+ rows) and re-run."
-        )
+    train = Dataset.from_list(load_split("train"))
+    val = Dataset.from_list(load_split("val"))
 
-    ds = load_dataset(DATASET_ID)
-    split = "train" if "train" in ds else list(ds.keys())[0]
-    ds = ds[split].train_test_split(test_size=0.2, seed=42)
-
-    tok = AutoTokenizer.from_pretrained("distilbert-base-uncased")
+    tok = AutoTokenizer.from_pretrained(BASE_MODEL)
 
     def tokenize(batch):
-        return tok(batch[TEXT_COLUMN], truncation=True, padding="max_length", max_length=256)
+        return tok(batch["text"], truncation=True, max_length=MAX_LEN)
 
-    ds = ds.map(tokenize, batched=True)
-    ds = ds.rename_column(LABEL_COLUMN, "labels")
-    cols = ["input_ids", "attention_mask", "labels"]
-    ds.set_format(type="torch", columns=cols)
+    train = train.map(tokenize, batched=True, remove_columns=["text"]).rename_column("label", "labels")
+    val = val.map(tokenize, batched=True, remove_columns=["text"]).rename_column("label", "labels")
 
     model = AutoModelForSequenceClassification.from_pretrained(
-        "distilbert-base-uncased", num_labels=2
+        BASE_MODEL,
+        num_labels=2,
+        id2label=ID2LABEL,
+        label2id={v: k for k, v in ID2LABEL.items()},
     )
 
     def metrics(eval_pred):
@@ -58,23 +61,57 @@ def main() -> None:
         return {"precision": p, "recall": r, "f1": f}
 
     args = TrainingArguments(
-        output_dir=OUTPUT_DIR,
-        num_train_epochs=3,
-        per_device_train_batch_size=32,
+        output_dir=str(CHECKPOINT_DIR),
+        num_train_epochs=EPOCHS,
+        learning_rate=LR,
+        per_device_train_batch_size=BATCH_SIZE,
         per_device_eval_batch_size=64,
+        weight_decay=0.01,
+        warmup_ratio=0.06,
+        fp16=torch.cuda.is_available(),
         eval_strategy="epoch",
         save_strategy="epoch",
+        save_total_limit=1,
         load_best_model_at_end=True,
-        logging_steps=100,
-        seed=42,
+        metric_for_best_model="f1",
+        logging_steps=50,
+        report_to="none",
+        seed=SEED,
     )
 
-    trainer = Trainer(model=model, args=args, train_dataset=ds["train"],
-                      eval_dataset=ds["test"], compute_metrics=metrics)
+    trainer = Trainer(
+        model=model,
+        args=args,
+        train_dataset=train,
+        eval_dataset=val,
+        data_collator=DataCollatorWithPadding(tok),
+        compute_metrics=metrics,
+    )
+    start = time.perf_counter()
     trainer.train()
-    print(trainer.evaluate())
-    trainer.save_model(OUTPUT_DIR)
-    print(f"Saved to ./{OUTPUT_DIR}")
+    train_seconds = time.perf_counter() - start
+    val_metrics = trainer.evaluate()
+    print(val_metrics)
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    trainer.save_model(str(OUTPUT_DIR))
+    tok.save_pretrained(str(OUTPUT_DIR))
+    info = {
+        "base_model": BASE_MODEL,
+        "dataset": DATASET_ID,
+        "max_len": MAX_LEN,
+        "epochs": EPOCHS,
+        "learning_rate": LR,
+        "batch_size": BATCH_SIZE,
+        "fp16": bool(torch.cuda.is_available()),
+        "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+        "train_rows": len(train),
+        "val_rows": len(val),
+        "train_seconds": round(train_seconds, 1),
+        "val_metrics": val_metrics,
+    }
+    (OUTPUT_DIR / "train_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    print(f"Saved to {OUTPUT_DIR}")
 
 
 if __name__ == "__main__":
