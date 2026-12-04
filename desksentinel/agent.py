@@ -1,12 +1,16 @@
 """Wire the smolagents CodeAgent: Ollama-hosted Qwen2.5-7B + DeskSentinel tools.
 
-Prereqs: `ollama pull qwen2.5:7b-instruct-q4_K_M` and Ollama serving
-on http://localhost:11434 (default).
+Prereqs: `ollama pull qwen2.5:7b` and Ollama serving on
+http://localhost:11434 (default). Set DESKSENTINEL_LLM to use another tag.
 
 triage_email(raw_email) -> dict with verdict, confidence, indicators,
 and a suggested analyst response — the 30-second demo moment.
 """
 from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
 
 from smolagents import CodeAgent, OpenAIServerModel, tool
 
@@ -14,10 +18,32 @@ from .tools.header_parser import get_body_text, parse_headers
 from .tools.kb_search import KBSearch
 from .tools.url_checker import check_urls
 
+LLM_MODEL = os.environ.get("DESKSENTINEL_LLM", "qwen2.5:7b")
+OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+CLASSIFIER_DIR = Path(__file__).resolve().parent.parent / "models" / "distilbert-phish"
+
+
+@lru_cache(maxsize=1)
+def _kb() -> KBSearch:
+    return KBSearch()
+
+
+@lru_cache(maxsize=1)
+def _classifier():
+    from transformers import pipeline
+
+    if CLASSIFIER_DIR.exists():
+        return pipeline("text-classification", model=str(CLASSIFIER_DIR), truncation=True, max_length=256), "fine-tuned"
+    return pipeline("zero-shot-classification", model="facebook/bart-large-mnli"), "zero-shot fallback"
+
 
 @tool
 def analyze_headers(raw_email: str) -> str:
-    """Parse email headers and return phishing-relevant findings as text."""
+    """Parse email headers and return phishing-relevant findings as text.
+
+    Args:
+        raw_email: The full raw email, headers and body.
+    """
     import json
 
     return json.dumps(parse_headers(raw_email), indent=2)
@@ -25,7 +51,11 @@ def analyze_headers(raw_email: str) -> str:
 
 @tool
 def analyze_urls(raw_email: str) -> str:
-    """Extract URLs from the email body and flag suspicious ones."""
+    """Extract URLs from the email body and flag suspicious ones.
+
+    Args:
+        raw_email: The full raw email, headers and body.
+    """
     import json
 
     body = get_body_text(raw_email)
@@ -34,34 +64,32 @@ def analyze_urls(raw_email: str) -> str:
 
 @tool
 def search_knowledge_base(query: str) -> str:
-    """Look up known phishing indicators and handling guidance."""
+    """Look up known phishing indicators and handling guidance.
+
+    Args:
+        query: What to look up, e.g. "reply-to points to a different domain".
+    """
     import json
 
-    kb = KBSearch()
-    return json.dumps(kb.search(query, top_k=3), indent=2)
+    return json.dumps(_kb().search(query, top_k=3), indent=2)
 
 
 @tool
 def classify_with_model(text: str) -> str:
     """Run the fine-tuned phishing classifier on the email text.
 
-    Loads ./classifier-out if present, else falls back to a zero-shot
-    pipeline so the agent still works before Saturday's training run.
+    Uses models/distilbert-phish if it's been trained, else a zero-shot model.
+
+    Args:
+        text: The email text to classify.
     """
-    from pathlib import Path
-
+    clf, kind = _classifier()
     text = text[:2000]
-    if Path("classifier-out").exists():
-        from transformers import pipeline
-
-        clf = pipeline("text-classification", model="classifier-out")
+    if kind == "fine-tuned":
         out = clf(text)[0]
-        return f"{out['label']} (score={out['score']:.3f}) [fine-tuned]"
-    from transformers import pipeline
-
-    clf = pipeline("zero-shot-classification", model="facebook/bart-large-mnli")
+        return f"{out['label']} (score={out['score']:.3f}) [{kind}]"
     out = clf(text, candidate_labels=["phishing", "legitimate"])
-    return f"{out['labels'][0]} (score={out['scores'][0]:.3f}) [zero-shot fallback]"
+    return f"{out['labels'][0]} (score={out['scores'][0]:.3f}) [{kind}]"
 
 
 SYSTEM_PROMPT = """You are DeskSentinel, an AI IT helpdesk triage agent.
@@ -72,16 +100,17 @@ explanation (2-3 sentences), suggested_response (a short draft reply
 or analyst note). Cite which tool produced each indicator."""
 
 
-def build_agent() -> CodeAgent:
+def build_agent(max_steps: int = 6) -> CodeAgent:
     model = OpenAIServerModel(
-        model_id="qwen2.5:7b-instruct",
-        api_base="http://localhost:11434/v1",
+        model_id=LLM_MODEL,
+        api_base=OLLAMA_BASE,
         api_key="ollama",  # Ollama ignores the key
     )
     return CodeAgent(
         tools=[analyze_headers, analyze_urls, search_knowledge_base, classify_with_model],
         model=model,
         add_base_tools=False,
+        max_steps=max_steps,
     )
 
 
