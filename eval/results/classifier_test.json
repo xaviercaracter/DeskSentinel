@@ -1,0 +1,107 @@
+{
+  "generated_at": "2026-12-04 13:37:14 -0800",
+  "dataset": {
+    "id": "zefang-liu/phishing-email-dataset",
+    "revision": "34085a032c123ca237f314a01a67909cdea35e34",
+    "license": "lgpl-3.0",
+    "split": "test",
+    "split_sha256": "d3c78ea0df018ac71eb673d3bbf88b61ad71752d6ce4ff11eea98558551041e3",
+    "test_phishing": 654,
+    "test_legitimate": 1098
+  },
+  "model": {
+    "path": "models/distilbert-phish",
+    "max_len": 256,
+    "threshold": 0.5
+  },
+  "env": {
+    "device": "NVIDIA GeForce RTX 4060",
+    "torch": "2.6.0+cu124",
+    "transformers": "5.26.0",
+    "python": "3.11.9",
+    "git_commit": "4fbb432"
+  },
+  "classifier": {
+    "n": 1752,
+    "accuracy": 0.9868721461187214,
+    "precision": 0.981679389312977,
+    "recall": 0.9831804281345565,
+    "f1": 0.9824293353705118,
+    "false_positive_rate": 0.01092896174863388,
+    "false_negative_rate": 0.016819571865443424,
+    "confusion": {
+      "tp": 643,
+      "fp": 12,
+      "tn": 1086,
+      "fn": 11
+    }
+  },
+  "baseline": {
+    "n": 1752,
+    "accuracy": 0.6546803652968036,
+    "precision": 0.8181818181818182,
+    "recall": 0.0963302752293578,
+    "f1": 0.17236662106703146,
+    "false_positive_rate": 0.012750455373406194,
+    "false_negative_rate": 0.9036697247706422,
+    "confusion": {
+      "tp": 63,
+      "fp": 14,
+      "tn": 1084,
+      "fn": 591
+    }
+  },
+  "latency": {
+    "n": 200,
+    "mean_ms": 4.585696000031021,
+    "p50_ms": 4.5915000009699725,
+    "p95_ms": 7.048400000712718,
+    "max_ms": 11.818000000857865
+  },
+  "failure_cases": {
+    "false_positives": [
+      {
+        "p_phishing": 0.9969,
+        "excerpt": "re : ios requests company user id password duke duke kyg 4399 g eprime eprime rpm 3752 p sempra sempra sew 2983 u coral coral bcy 8736 h texaco texaco xvn 4672 m western western zum 5763 n dynegy dynegy oyc 3527 a oneok oneok wrv 4782 x que ..."
+      },
+      {
+        "p_phishing": 0.9921,
+        "excerpt": "just for fun - atto 0136 . gif"
+      },
+      {
+        "p_phishing": 0.9915,
+        "excerpt": "registration confirmation from spinner . com thank you for joining spinner . com : the web ' s largest source of free streaming music just wanted to confirm your registration with spinner - - you now have complete access to spinner ' s 150 ..."
+      },
+      {
+        "p_phishing": 0.99,
+        "excerpt": "May 7, 2002 Dear [EMAIL]: Congratulations! On behalf of Frito-Lay, Inc., we are pleased to advise you that you've won Fourth Prize in the 3D's(R) Malcolm in the Middle(TM) Sweepstakes. Fourth Prize consists of 1 manufacturer's coupon redeem ..."
+      },
+      {
+        "p_phishing": 0.9713,
+        "excerpt": "free trial : europe and asia energy information ! dear colleague : energy argus has just launched two new bi - monthly publications that focus on the european and asian energy markets - argus power europe and argus asia gas & power . and - ..."
+      }
+    ],
+    "false_negatives": [
+      {
+        "p_phishing": 0.0017,
+        "excerpt": "re : re : re : your document please read the attached file ."
+      },
+      {
+        "p_phishing": 0.0019,
+        "excerpt": "adelaide temple max _ effects _ and _ at _ min _ costs . _ bye for now shanel"
+      },
+      {
+        "p_phishing": 0.0039,
+        "excerpt": "Aware 8sLLCovering All 50 States\u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 July 29, 2002\u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 Covering All 50 ..."
+      },
+      {
+        "p_phishing": 0.0039,
+        "excerpt": "get out of debt fast ! - ukjx > dear fellow entrepreneur , > > i never thought i 'd be the one telling you this . . . > > i actually read a piece of e - mail & i ' m going to europe on the = proceeds ! > > hello ! > > my name is karen lidde ..."
+      },
+      {
+        "p_phishing": 0.0047,
+        "excerpt": "BAD MSG:PAM: -------------------- Start SpamAssassin results ---------------------- SPAM: This mail is probably spam. The original message has been altered SPAM: so you can recognise or block similar unwanted mail in future. SPAM: See [URL] ..."
+      }
+    ]
+  }
+}
