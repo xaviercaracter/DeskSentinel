@@ -67,7 +67,7 @@ def main() -> None:
         per_device_train_batch_size=BATCH_SIZE,
         per_device_eval_batch_size=64,
         weight_decay=0.01,
-        warmup_ratio=0.06,
+        warmup_steps=0.06,  # a float < 1 is a ratio in transformers 5
         fp16=torch.cuda.is_available(),
         eval_strategy="epoch",
         save_strategy="epoch",
