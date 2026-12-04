@@ -36,12 +36,12 @@ class KBSearch:
                     if len(chunk) > 80:
                         self.chunks.append((f.name, chunk))
         self.embeddings = self.model.encode(
-            [c for _, c in self.chunks], convert_to_numpy=False
+            [c for _, c in self.chunks], convert_to_numpy=True
         ).tolist()
 
     def search(self, query: str, top_k: int = 3) -> list[dict]:
         """Return top_k {source, text, score} chunks for the query."""
-        q = self.model.encode([query], convert_to_numpy=False).tolist()[0]
+        q = self.model.encode([query], convert_to_numpy=True).tolist()[0]
         scored = [
             (src, txt, _cosine(q, emb))
             for (src, txt), emb in zip(self.chunks, self.embeddings)
