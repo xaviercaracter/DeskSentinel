@@ -1,5 +1,7 @@
 # DeskSentinel
 
+[![Tests](https://github.com/xaviercaracter/DeskSentinel/actions/workflows/tests.yml/badge.svg)](https://github.com/xaviercaracter/DeskSentinel/actions/workflows/tests.yml)
+
 DeskSentinel is a phishing triage tool for IT helpdesks. You paste in a reported email and it returns a verdict (phishing, suspicious, or legitimate), the indicators behind it, and a draft note for the analyst.
 
 The problem is volume. Helpdesks get a steady stream of "is this email real?" tickets, and most of them can be sorted with the same few checks: does the link go where it says, do the sender headers line up, does the text read like a known phishing pattern. DeskSentinel runs those checks automatically so a person only has to look at the cases that are actually unclear.
