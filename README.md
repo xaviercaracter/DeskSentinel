@@ -67,7 +67,7 @@ These are the steps used on the dev machine. You need an NVIDIA GPU with recent 
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-   The agent also needs smolagents' OpenAI extra to talk to Ollama. If `requirements.txt` doesn't already list `smolagents[openai]`, run `.\.venv\Scripts\python.exe -m pip install "smolagents[openai]"`.
+   `requirements.txt` is pinned to the versions the numbers below were produced with. torch is pinned too, but PyPI's Windows wheel is CPU-only, so keep the CUDA install from step 3 if you want the GPU.
 
 5. Install Ollama and pull the model (about 4.7 GB):
 
@@ -215,8 +215,11 @@ tests/                 pytest tests (tools, metrics, splits, sanitizer)
 
 ## Roadmap
 
-1. **Tests and CI.** Run pytest in GitHub Actions on CPU for every push.
-2. **Docker.** An image for the classifier, tools and UI, with Ollama as an optional local service.
-3. **Prompt and JSON hardening.** Use structured output for the agent's final answer, tell it when to use "suspicious", and feed the classifier score in directly. Then rerun the 20-email eval and work toward a bigger one.
-4. **Hugging Face Space demo.** Run the classifier plus URL and header tools on a free CPU Space, without the 7B model, so anyone can try it in a browser.
-5. **Better data.** Add a recent, cleaner phishing set and an out-of-distribution test set, and grow the knowledge base enough that retrieval can be measured.
+1. **Docker.** An image for the classifier, tools and UI, with Ollama as an optional local service.
+2. **Prompt and JSON hardening.** Use structured output for the agent's final answer, tell it when to use "suspicious", and feed the classifier score in directly. Then rerun the 20-email eval and work toward a bigger one.
+3. **Hugging Face Space demo.** Run the classifier plus URL and header tools on a free CPU Space, without the 7B model, so anyone can try it in a browser.
+4. **Better data.** Add a recent, cleaner phishing set and an out-of-distribution test set, and grow the knowledge base enough that retrieval can be measured.
+
+## License
+
+The code is MIT licensed, see [`LICENSE`](LICENSE). The training data is a separate matter: `zefang-liu/phishing-email-dataset` is LGPL-3.0, and this repo does not redistribute it. `data/splits/` is gitignored, and `python -m desksentinel.data` downloads the dataset from the Hub at the pinned revision.
