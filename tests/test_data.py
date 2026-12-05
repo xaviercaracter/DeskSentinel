@@ -19,3 +19,17 @@ def test_split_is_seeded_disjoint_and_stratified():
     pos = sum(r["label"] for r in rows) / len(rows)
     test_pos = sum(r["label"] for r in a["test"]) / len(a["test"])
     assert abs(pos - test_pos) < 0.01
+
+
+def test_split_is_deterministic_and_seed_dependent():
+    rows = [{"text": f"t{i}", "label": int(i % 2 == 0)} for i in range(200)]
+    first = stratified_split(rows, seed=42)
+    again = stratified_split(rows, seed=42)
+    other = stratified_split(rows, seed=7)
+    assert [r["text"] for r in first["test"]] == [r["text"] for r in again["test"]]
+    assert [r["text"] for r in first["train"]] == [r["text"] for r in again["train"]]
+    assert [r["text"] for r in first["test"]] != [r["text"] for r in other["test"]]
+    n = len(rows)
+    assert abs(len(first["train"]) - round(n * 0.8)) <= 1
+    assert abs(len(first["val"]) - round(n * 0.1)) <= 1
+    assert abs(len(first["test"]) - round(n * 0.1)) <= 1

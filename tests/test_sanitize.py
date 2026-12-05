@@ -1,3 +1,5 @@
+import pytest
+
 from eval.sanitize import sanitize
 
 
@@ -19,3 +21,10 @@ def test_truncates():
 
 def test_pipes_removed_for_markdown_tables():
     assert "|" not in sanitize("a | b")
+
+
+@pytest.mark.xfail(reason="sanitize() does not redact street addresses", strict=True)
+def test_redacts_street_addresses():
+    # From a failure-case excerpt in eval/results/triage_e2e.md.
+    out = sanitize("Van Eeghenstraat 70, 1071 GK Amsterdam from the director of promotions")
+    assert "Van Eeghenstraat" not in out

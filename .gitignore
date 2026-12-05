@@ -13,3 +13,7 @@ classifier-out/
 # eval branch
 models/
 data/splits/
+
+.coverage
+htmlcov/
+.pytest_cache/

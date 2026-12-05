@@ -1,19 +1,25 @@
+# Versions below are the ones the results in eval/results/ were produced with.
 # Install: pip install -r requirements.txt
-# For GPU torch on Windows, follow https://pytorch.org for the CUDA 12.x wheel first.
+#
+# torch: PyPI's wheel is CPU-only on Windows. For the CUDA 12.4 build used here, install it first:
+#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+# For CPU only:
+#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 
 # Core ML
-transformers>=4.40
-torch>=2.2
-datasets
-scikit-learn
-accelerate
+transformers==5.26.0
+torch==2.6.0
+datasets==5.2.0
+scikit-learn==1.9.1
+accelerate==1.16.0
+numpy==2.4.6
 
-# Agent
-smolagents>=1.0
+# Agent (the openai extra is what talks to Ollama)
+smolagents[openai]==1.26.0
 
 # RAG knowledge base
-sentence-transformers>=3.0
+sentence-transformers==6.3.0
 
 # Demo UI + Hub
-gradio>=5.0
-huggingface-hub
+gradio==6.33.0
+huggingface-hub==2.6.0
