@@ -1,0 +1,38 @@
+# Tools-only app on http://localhost:7860. Agent mode is behind a profile:
+#   docker compose up --build                          tools-only
+#   docker compose --profile agent up --build agent    agent mode, needs Ollama on the host
+services:
+  desksentinel:
+    build:
+      context: .
+      args:
+        WITH_AGENT: "0"
+    image: desksentinel:cpu
+    ports:
+      - "7860:7860"
+    environment:
+      DESKSENTINEL_MODE: tools
+      # Or pull the classifier from a Hub repo instead of mounting it:
+      # DESKSENTINEL_MODEL_REPO: your-user/your-model-repo
+    volumes:
+      # Weights from your local training run, read-only. If this folder doesn't exist,
+      # Docker creates an empty one and the app runs without the classifier.
+      - ./models/distilbert-phish:/app/models/distilbert-phish:ro
+
+  agent:
+    profiles: ["agent"]
+    build:
+      context: .
+      args:
+        WITH_AGENT: "1"
+    image: desksentinel:agent
+    ports:
+      - "7861:7860"
+    environment:
+      DESKSENTINEL_MODE: agent
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      DESKSENTINEL_LLM: qwen2.5:7b
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./models/distilbert-phish:/app/models/distilbert-phish:ro
