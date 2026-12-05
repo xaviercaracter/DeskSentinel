@@ -163,6 +163,41 @@ $env:DESKSENTINEL_MODE = "tools"
 - The classifier is loaded from `models/distilbert-phish`, or from `DESKSENTINEL_MODEL_DIR`, or from the Hub repo named in `DESKSENTINEL_MODEL_REPO`. With none of those, triage still runs on the URL and header checks and says the classifier wasn't loaded.
 - Agent mode is still the default (`DESKSENTINEL_MODE=agent`).
 
+## Docker
+
+The image runs the tools-only app (DistilBERT classifier plus the URL and header checks) on CPU. It doesn't need Ollama or the 7B model.
+
+> **Not built yet.** Docker isn't installed on the dev machine, so the image itself is untested. What I did run: `python -m desksentinel.app` with the same environment variables the image sets, which came up on a local port and answered requests, and the pinned `requirements-app.txt` resolves for Linux and Python 3.11. If the build breaks for you, that's a bug in this section.
+
+Build and run, with the weights mounted. PowerShell on Windows:
+
+```powershell
+docker build -t desksentinel:cpu .
+docker run --rm -p 7860:7860 -v "${PWD}\models\distilbert-phish:/app/models/distilbert-phish:ro" desksentinel:cpu
+```
+
+In `cmd.exe` use `%cd%` instead of `${PWD}`. On Linux or macOS use `$(pwd)/models/distilbert-phish`. Then open <http://localhost:7860>. `docker compose up --build` does the same thing using `docker-compose.yml`.
+
+**Getting the classifier in.** Weights aren't in git, so pick one:
+
+1. **Mount** `models/distilbert-phish` at `/app/models/distilbert-phish`, as above.
+2. **Bake it in.** Copy the four weight and tokenizer files into `model-bake/distilbert-phish/` before building (see `model-bake/README.md`). That adds about 270 MB to the image, so keep that image local.
+3. **Hub repo.** Set `DESKSENTINEL_MODEL_REPO=your-user/your-model-repo`. The app downloads it on first start. There's no such repo yet.
+
+With none of these, the container still starts and triages on the URL and header checks alone, and the result says the classifier wasn't loaded.
+
+**With Ollama (agent mode).** This builds the same image plus smolagents and sentence-transformers and points it at an Ollama server on the host:
+
+```powershell
+docker compose --profile agent up --build agent
+```
+
+The agent is on <http://localhost:7861>. It needs Ollama running on the host with `qwen2.5:7b` pulled, and reaches it at `host.docker.internal:11434`. If the connection is refused, start Ollama with `OLLAMA_HOST=0.0.0.0`. Mount the classifier here too: without it the agent falls back to downloading a large zero-shot model. Agent mode in the container is untested.
+
+Settings, all environment variables: `DESKSENTINEL_MODE` (`tools` in the image, `agent` otherwise), `DESKSENTINEL_MODEL_DIR`, `DESKSENTINEL_MODEL_REPO`, `DESKSENTINEL_LLM`, `OLLAMA_BASE_URL`.
+
+The image is CPU only and there's no GPU path. The 4.6 ms classifier latency in the results above was measured on the GPU; I haven't measured it on CPU.
+
 ## Sample input and output
 
 This is the built-in test email from `desksentinel/agent.py` (synthetic), run through the agent on the dev machine:
@@ -227,14 +262,16 @@ eval/
   metrics.py, sanitize.py, baseline.py
   results/             committed reports
 tests/                 pytest tests (tools, metrics, splits, sanitizer)
+Dockerfile, docker-compose.yml   container for the tools-only app
+requirements-app.txt, requirements-agent.txt   what the image installs
+model-bake/            optional: drop weights here to bake them into the image
 ```
 
 ## Roadmap
 
-1. **Docker.** An image for the classifier, tools and UI, with Ollama as an optional local service.
-2. **Prompt and JSON hardening.** Use structured output for the agent's final answer, tell it when to use "suspicious", and feed the classifier score in directly. Then rerun the 20-email eval and work toward a bigger one.
-3. **Hugging Face Space demo.** Run the classifier plus URL and header tools on a free CPU Space, without the 7B model, so anyone can try it in a browser.
-4. **Better data.** Add a recent, cleaner phishing set and an out-of-distribution test set, and grow the knowledge base enough that retrieval can be measured.
+1. **Prompt and JSON hardening.** Use structured output for the agent's final answer, tell it when to use "suspicious", and feed the classifier score in directly. Then rerun the 20-email eval and work toward a bigger one.
+2. **Hugging Face Space demo.** Run the classifier plus URL and header tools on a free CPU Space, without the 7B model, so anyone can try it in a browser.
+3. **Better data.** Add a recent, cleaner phishing set and an out-of-distribution test set, and grow the knowledge base enough that retrieval can be measured.
 
 ## License
 
