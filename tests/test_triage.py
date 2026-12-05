@@ -88,3 +88,7 @@ def test_format_result_for_each_result_shape():
     summary, _ = format_result({"verdict": "suspicious", "confidence": 60, "indicators": [], "explanation": "e"})
     assert "60% confidence" in summary and "- none" in summary
     assert "SUSPICIOUS" in format_result({})[0]
+
+def test_explanation_and_score_field_show_the_same_number():
+    r = quick_triage(PLAIN, predict=lambda text: 0.65149)
+    assert f"{r['classifier_score']:.3f}" in r["explanation"]

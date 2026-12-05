@@ -93,6 +93,8 @@ def quick_triage(raw_email: str, predict=None) -> dict:
               or len(headers["flags"]) >= STRONG_HEADER_FLAGS)
 
     score = predict(body[:MAX_CLASSIFIER_CHARS]) if predict and body else None
+    if score is not None:
+        score = round(score, 4)  # so the explanation and the UI show the same number
 
     if score is None:
         verdict = "suspicious" if indicators else "unknown"
@@ -115,5 +117,5 @@ def quick_triage(raw_email: str, predict=None) -> dict:
         "mode": "tools-only",
     }
     if score is not None:
-        result["classifier_score"] = round(score, 4)
+        result["classifier_score"] = score
     return result
