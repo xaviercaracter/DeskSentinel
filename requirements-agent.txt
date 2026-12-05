@@ -1,0 +1,5 @@
+# Extra deps for agent mode (smolagents + Ollama + the knowledge base).
+# Added on top of requirements-app.txt when the image is built with --build-arg WITH_AGENT=1.
+# Versions match requirements.txt.
+smolagents[openai]==1.26.0
+sentence-transformers==6.3.0

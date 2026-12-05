@@ -17,3 +17,7 @@ data/splits/
 .coverage
 htmlcov/
 .pytest_cache/
+
+# docker: weights copied here get baked into the image, never committed
+model-bake/*
+!model-bake/README.md
