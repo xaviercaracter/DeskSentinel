@@ -23,3 +23,7 @@ sentence-transformers==6.3.0
 # Demo UI + Hub
 gradio==6.33.0
 huggingface-hub==2.6.0
+
+# fastapi 0.165.1 (pulled in by gradio) calls opentelemetry's get_logger with a positional
+# version, which 1.46.0 made keyword-only. Every request then returns a 500, so stay below it.
+opentelemetry-api==1.45.3
