@@ -61,7 +61,8 @@ def load_classifier():
         pipe = pipeline("text-classification", model=source, truncation=True,
                         max_length=256, top_k=None)
     except Exception as e:
-        return None, f"could not load {source}: {type(e).__name__}: {str(e)[:200]}"
+        detail = " ".join(str(e).split())[:200]
+        return None, f"could not load {source}: {type(e).__name__}: {detail}"
 
     def predict(text: str) -> float:
         out = pipe(text)
