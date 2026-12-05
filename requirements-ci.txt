@@ -1,0 +1,5 @@
+﻿# CI/unit tests only. Install CPU torch first (see .github/workflows/tests.yml).
+# Versions match the .venv on the dev machine, minus the CUDA torch build.
+numpy==2.4.6
+pytest==9.2.0
+pytest-cov==6.0.0
