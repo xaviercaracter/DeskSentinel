@@ -17,10 +17,11 @@ from smolagents import CodeAgent, OpenAIServerModel, tool
 from .tools.header_parser import get_body_text, parse_headers
 from .tools.kb_search import KBSearch
 from .tools.url_checker import check_urls
+from .triage import MODEL_DIR
 
 LLM_MODEL = os.environ.get("DESKSENTINEL_LLM", "qwen2.5:7b")
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1")
-CLASSIFIER_DIR = Path(__file__).resolve().parent.parent / "models" / "distilbert-phish"
+CLASSIFIER_DIR = MODEL_DIR  # DESKSENTINEL_MODEL_DIR overrides models/distilbert-phish
 
 
 @lru_cache(maxsize=1)

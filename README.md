@@ -149,6 +149,20 @@ From [`eval/results/triage_e2e.md`](eval/results/triage_e2e.md). The full agent 
 
 So the agent hedges. It almost never calls something phishing when it isn't, but it labels most emails "suspicious", including 7 of the 10 legitimate ones. Right now the classifier on its own is a better triage signal than the agent's verdict.
 
+## Tools-only mode (no LLM)
+
+`desksentinel/triage.py` runs the DistilBERT classifier plus the URL and header checks without Ollama or the 7B model. Start the UI in that mode with:
+
+```powershell
+$env:DESKSENTINEL_MODE = "tools"
+.\.venv\Scripts\python.exe -m desksentinel.app
+```
+
+- A phishing score of 0.5 or above is "phishing", the same threshold as the classifier numbers above. Below that it's "legitimate", unless the URL or header checks found a strong signal (one URL scoring 3 or more, or two or more header flags), in which case it's "suspicious". That override rule is a rule of thumb and hasn't been measured.
+- The UI shows the classifier's raw phishing score, not a confidence percentage. It isn't a calibrated probability: some of the false positives in the failure cases above scored over 0.99.
+- The classifier is loaded from `models/distilbert-phish`, or from `DESKSENTINEL_MODEL_DIR`, or from the Hub repo named in `DESKSENTINEL_MODEL_REPO`. With none of those, triage still runs on the URL and header checks and says the classifier wasn't loaded.
+- Agent mode is still the default (`DESKSENTINEL_MODE=agent`).
+
 ## Sample input and output
 
 This is the built-in test email from `desksentinel/agent.py` (synthetic), run through the agent on the dev machine:
@@ -193,7 +207,9 @@ The run took about 21 seconds. It also shows one of the problems listed below: t
 
 ```
 desksentinel/
-  app.py               Gradio UI
+  app.py               Gradio UI (agent or tools-only mode)
+  triage.py            no-LLM triage: classifier + URL/header checks
+  render.py            formats a triage result for the UI
   agent.py             smolagents agent, Ollama wiring, triage_email()
   classifier.py        DistilBERT fine-tuning
   data.py              dataset download, cleaning, seeded splits
