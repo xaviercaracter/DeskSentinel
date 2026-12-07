@@ -1,0 +1,19 @@
+.git
+.github
+.venv
+venv
+.env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+htmlcov
+
+# Large or local-only. Weights get in through a mount, DESKSENTINEL_MODEL_REPO,
+# or model-bake/ (which is deliberately not ignored).
+models
+data/splits
+
+# Not needed at runtime
+eval
+tests

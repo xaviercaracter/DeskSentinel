@@ -1,0 +1,21 @@
+# Runtime deps for the tools-only app (classifier + URL/header checks + Gradio).
+# No smolagents, datasets, scikit-learn, accelerate or sentence-transformers.
+# torch is installed separately in the Dockerfile (CPU wheel), pinned to 2.6.0.
+# Versions match requirements.txt.
+transformers==5.26.0
+numpy==2.4.6
+gradio==6.33.0
+huggingface-hub==2.6.0
+
+# Same reason as in requirements.txt: fastapi breaks on opentelemetry-api 1.46.0.
+opentelemetry-api==1.45.3
+
+# Transitive packages, pinned to what the app was smoke-tested with so a rebuild
+# next month doesn't pick up something new.
+fastapi==0.165.1
+starlette==1.10.0
+uvicorn==0.55.0
+pydantic==2.14.4
+gradio-client==2.7.2
+tokenizers==0.23.3
+safetensors==0.8.0
