@@ -21,3 +21,6 @@ htmlcov/
 # docker: weights copied here get baked into the image, never committed
 model-bake/*
 !model-bake/README.md
+
+# hf-space: output of space/make_space.py
+space-build/

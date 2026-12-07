@@ -198,6 +198,26 @@ Settings, all environment variables: `DESKSENTINEL_MODE` (`tools` in the image, 
 
 The image is CPU only and there's no GPU path. The 4.6 ms classifier latency in the results above was measured on the GPU; I haven't measured it on CPU.
 
+## Hugging Face Space
+
+`space/` holds a tools-only demo meant for a Hugging Face Space: the classifier plus the URL and header checks, with no LLM and no Ollama. **It isn't published and no weights have been uploaded.** The Space has to be created and pushed by hand.
+
+Build the folder to push (this writes `space-build/`, which is gitignored, and doesn't touch the Hub):
+
+```powershell
+.\.venv\Scripts\python.exe space\make_space.py --model-repo your-user/your-model-repo
+```
+
+Use `--with-weights` instead to copy `models/distilbert-phish` into the folder, or `--no-model` for a URL-and-header-only Space. The folder has `app.py`, `README.md` with the Space metadata (Gradio SDK 6.33.0, Python 3.11, `suggested_hardware: cpu-basic`), a CPU-torch `requirements.txt`, and only the `desksentinel` modules the demo imports. Nothing from smolagents, Ollama or the KB goes in, and the tests check that.
+
+To publish it:
+
+1. Make a model repo and upload `config.json`, `model.safetensors`, `tokenizer.json` and `tokenizer_config.json` from `models/distilbert-phish`. The Space's `preload_from_hub` can't read private repos, so it has to be public. The training data is LGPL-3.0, so decide the model's license before uploading.
+2. Create a Space with the Gradio SDK. **Check the plan first:** the Hub docs currently say Gradio and Docker Spaces need a paid plan to create (PRO for a personal account), and only static Spaces are free.
+3. Run `make_space.py` with your model repo, and push the contents of `space-build/` to the Space repo.
+
+I haven't run it on a real Space. I did run the built folder on its own, with the local weights, from a different directory with only that folder on the path, and it served the UI and returned verdicts. It shares `desksentinel/app.py` with the full app, which is why the UI there is the same.
+
 ## Sample input and output
 
 This is the built-in test email from `desksentinel/agent.py` (synthetic), run through the agent on the dev machine:
@@ -263,6 +283,7 @@ eval/
   results/             committed reports
 tests/                 pytest tests (tools, metrics, splits, sanitizer)
 Dockerfile, docker-compose.yml   container for the tools-only app
+space/                 Hugging Face Space template and builder (make_space.py)
 requirements-app.txt, requirements-agent.txt   what the image installs
 model-bake/            optional: drop weights here to bake them into the image
 ```
@@ -270,7 +291,7 @@ model-bake/            optional: drop weights here to bake them into the image
 ## Roadmap
 
 1. **Prompt and JSON hardening.** Use structured output for the agent's final answer, tell it when to use "suspicious", and feed the classifier score in directly. Then rerun the 20-email eval and work toward a bigger one.
-2. **Hugging Face Space demo.** Run the classifier plus URL and header tools on a free CPU Space, without the 7B model, so anyone can try it in a browser.
+2. **Hugging Face Space demo.** The tools-only Space is built from `space/` (see above) but not published yet. It needs a model repo on the Hub and a plan that allows a Gradio Space.
 3. **Better data.** Add a recent, cleaner phishing set and an out-of-distribution test set, and grow the knowledge base enough that retrieval can be measured.
 
 ## License

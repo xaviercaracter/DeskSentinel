@@ -1,0 +1,11 @@
+# Installed by the Space on top of the Gradio version set by sdk_version in README.md.
+# Versions match requirements-app.txt, which is what the tools-only app was tested with.
+# CPU torch, because a free CPU Space has no GPU and the default Linux wheel is far bigger.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+transformers==5.26.0
+numpy==2.4.6
+huggingface-hub==2.6.0
+
+# fastapi (pulled in by gradio) breaks on opentelemetry-api 1.46.0, see requirements.txt.
+opentelemetry-api==1.45.3
